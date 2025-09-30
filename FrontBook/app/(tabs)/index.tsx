@@ -1,43 +1,78 @@
 
 import { Ionicons } from "@expo/vector-icons";
+import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import PostItem from "../components/post/Post";
+import { api } from "@/lib/axios";
 
-const posts = [
-    {
-        id: "1",
-        name: "John Pork",
-        username: "john_pork",
-        content: "Acabei de criar meu primeiro site com HTML e CSS",
-        timestamp: "2h"
-    },
-    {
-        id: "2",
-        name: "Maria Dev",
-        username: "mah_dev",
-        content: "JavaScrpt + React = ❤️, quem mais ama essa combinação?",
-        timestamp: "2h"
-    },
-    {
-        id: "3",
-        name: "Ana Code",
-        username: "ana_code",
-        content: "Alguém mais aqui é fã de TypeScript? Eu adoro a segurança que ele traz para o meu código!",
-        timestamp: "1h"
+
+export interface Post {
+    id: Number,
+    author: String,
+    content: String,
+    timestamp: String
+}
+
+async function fetchPosts(){
+    try {
+        const res = await api.get("/posts");
+        return res.data
+    } catch (error) {
+        console.log(error)
     }
-]
+}
+
+async function createPost(author: string, content: string){
+    try {
+        const res = await api.post("/posts", {
+            author,
+            content,
+            likes: 0,
+            createdDate: new Date().toISOString()
+        })
+        return res.data
+    } catch(error){
+        console.log(error)
+    }
+    
+}
 
 export default function Timeline (){
+    const [post, setPosts] = useState<Post[]>([])
+    const[newPost, setNewPost] = useState("")
+
+    async function handleCreatePost(){
+        const newPosts = await createPost("bea", newPost)
+        setPosts((prev) => [newPosts, ...prev])
+    }
+
+    function handleTextCahnge(text: string){
+        setNewPost(text)
+    }
+
+    useEffect(() => {
+       async function loadPosts(){
+        const apiPost = await fetchPosts()
+        setPosts(apiPost)
+       }
+
+       loadPosts()
+    }, []) //Chamado apenas quando a pagina carrega
     return(
         <View style={styles.container}>
             <View style={styles.newPostContainer}>
-                <TextInput style={styles.newPostInput} placeholder="o que está acontecendo?" />
-                <TouchableOpacity style={styles.postButton}>
+                <TextInput onChangeText={handleTextCahnge} style={styles.newPostInput} placeholder="o que está acontecendo?" />
+                <TouchableOpacity style={styles.postButton} onPress={handleCreatePost}>
                     <Text style={styles.postButtonText}>Postar</Text>
                 </TouchableOpacity>
             </View>
 
             <ScrollView>
-                
+            {/* {
+                posts.map((post) => (
+                    <PostItem post={post} />
+                ))
+            } */}
             </ScrollView>
 
         </View>
